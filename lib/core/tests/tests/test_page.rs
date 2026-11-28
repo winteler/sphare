@@ -185,7 +185,7 @@ async fn test_insert_or_update_post() {
     let mut apub_post = get_apub_post(apub_sphere.apub_id.inner(), &person_apub_id);
     let page = apub_post.clone().into_json(&apub_data).await.expect("Should get page");
 
-    let inserted_post_with_apub_info = insert_or_update_post(&page, &apub_person, &apub_sphere, &db_pool).await.expect("Should insert or update page");
+    let inserted_post_with_apub_info = insert_or_update_post(&page, &apub_person, &apub_sphere, &apub_data).await.expect("Should insert or update page");
     let post = get_post_by_id(inserted_post_with_apub_info.post.post_id, &db_pool).await.expect("Post should be in DB.");
 
     assert_eq!(inserted_post_with_apub_info.post, post);
@@ -196,7 +196,7 @@ async fn test_insert_or_update_post() {
     apub_post.content = String::from("Updated content");
     let page = apub_post.clone().into_json(&apub_data).await.expect("Should get page");
 
-    let inserted_post_with_apub_info = insert_or_update_post(&page, &apub_person, &apub_sphere, &db_pool).await.expect("Should insert or update page");
+    let inserted_post_with_apub_info = insert_or_update_post(&page, &apub_person, &apub_sphere, &apub_data).await.expect("Should insert or update page");
     let post = get_post_by_id(inserted_post_with_apub_info.post.post_id, &db_pool).await.expect("Post should be in DB.");
 
     assert_eq!(inserted_post_with_apub_info.post, post);

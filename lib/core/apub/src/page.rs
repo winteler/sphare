@@ -27,7 +27,7 @@ use sphare_core_sphere::sphere_category::SphereCategory;
 
 use crate::group::{ApubSphere};
 use crate::person::ApubPerson;
-use crate::tag::{ApubCommunityTag, ApubTag};
+use crate::tag::{identify_missing_apub_community_tags, ApubCommunityTag, ApubTag};
 use crate::utils::{convert_plaintext_to_html, ImageObject, LanguageTag, Source, convert_plaintext_to_md};
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -228,7 +228,7 @@ impl Object for ApubPost {
     async fn from_json(json: Self::Kind, data: &Data<Self::DataType>) -> Result<Self, Self::Error> {
         let creator = json.creator()?.dereference(data).await?;
         let apub_sphere = json.apub_sphere_id()?.dereference(data).await?;
-        let post = insert_or_update_post(&json, &creator, &apub_sphere, data.app_data().get_db_pool()).await?;
+        let post = insert_or_update_post(&json, &creator, &apub_sphere, data).await?;
         Ok(ApubPost::new(post, json.tag)?)
     }
 }
@@ -384,14 +384,23 @@ pub async fn insert_or_update_post(
     page: &Page,
     creator: &ApubPerson,
     sphere: &ApubSphere,
-    db_pool: &PgPool,
+    apub_helper: &Data<ApubHelper>,
 ) -> Result<PostJoinApubInfo, AppError> {
     // TODO handle satellites
     let (body, markdown_body) = page.get_main_and_md_content()?;
     let link = page.get_link().unwrap_or_default();
     let apub_community_tags = page.get_apub_community_tags();
+    println!("Identify missing tags");
     // Check if community tags are already loaded, if not fetch them from the source and insert them in the database
-
+    let missing_community_tag_vec = identify_missing_apub_community_tags(&apub_community_tags, &sphere.name, apub_helper.get_db_pool()).await?;
+    println!("Missing tags: {missing_community_tag_vec:?}");
+    if !missing_community_tag_vec.is_empty() {
+        log::info!("Apub community tags are missing, refetch community {}. Missing tags: {missing_community_tag_vec:?}", sphere.apub_id);
+        let refreshed_result = sphere.apub_id.dereference(apub_helper).await;
+        if let Err(e) = refreshed_result {
+            log::error!("Failed to refresh community. Continue without missing tags. Error: {e}");
+        }
+    }
     let post = sqlx::query_as::<_, PostJoinApubInfo>(
         "WITH upserted_post AS (
                 INSERT INTO posts (
@@ -450,7 +459,7 @@ pub async fn insert_or_update_post(
             ),
             input_post_categories AS (
                 SELECT p.post_id, p.sphere_id, c.category_id FROM
-                    upserted_post p, unnest($15::bigint[]) AS t(category_apub_id)
+                    upserted_post p, unnest($16::text[]) AS t(category_apub_id)
                 JOIN sphere_categories c ON c.category_apub_id = t.category_apub_id
             ),
             deleted_post_categories AS (
@@ -489,7 +498,7 @@ pub async fn insert_or_update_post(
         })
         .bind(creator.apub_id.inner().to_string())
         .bind(apub_community_tags.iter().map(|c| c.id.to_string()).collect::<Vec<String>>())
-        .fetch_one(db_pool)
+        .fetch_one(apub_helper.get_db_pool())
         .await?;
 
     Ok(post)

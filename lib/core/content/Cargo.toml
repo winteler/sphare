@@ -18,7 +18,7 @@ activitypub_federation = { workspace = true, optional = true }
 ammonia.workspace = true
 async-trait = { workspace = true, optional = true }
 chrono.workspace = true
-gloo-net.workspace = true
+gloo-net = { workspace = true, optional = true }
 http = { workspace = true, optional = true }
 log.workspace = true
 mime_guess.workspace = true
@@ -49,4 +49,7 @@ ssr = [
     "dep:reqwest",
     "dep:sqlx",
     "dep:tokio",
+]
+hydrate = [
+    "dep:gloo-net"
 ]

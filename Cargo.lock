@@ -604,7 +604,7 @@ dependencies = [
  "hmac 0.13.0",
  "http 1.4.2",
  "http-body",
- "rand 0.10.2",
+ "rand 0.10.4",
  "serde",
  "serde_json",
  "sha2 0.11.0",
@@ -3966,7 +3966,7 @@ dependencies = [
  "parking_lot",
  "percent-encoding",
  "quick-xml 0.40.1",
- "rand 0.10.2",
+ "rand 0.10.4",
  "reqwest 0.13.4",
  "rustls-pki-types",
  "serde",
@@ -4631,9 +4631,9 @@ dependencies = [
 
 [[package]]
 name = "rand"
-version = "0.10.2"
+version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c7f5fa3a058cd35567ef9bfa5e75732bee0f9e4c55fa90477bef2dfcdbc4be80"
+checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
 dependencies = [
  "chacha20",
  "getrandom 0.4.1",
@@ -5907,7 +5907,7 @@ dependencies = [
  "chrono",
  "indoc",
  "log",
- "rand 0.10.2",
+ "rand 0.10.4",
  "reqwest 0.12.24",
  "rsa 0.10.0-rc.18",
  "serde",
@@ -5941,7 +5941,7 @@ dependencies = [
  "markdown",
  "openidconnect",
  "quick-xml 0.41.0",
- "rand 0.10.2",
+ "rand 0.10.4",
  "reqwest 0.12.24",
  "rsa 0.10.0-rc.18",
  "sealed_test",
@@ -6003,7 +6003,7 @@ dependencies = [
  "leptos_axum",
  "log",
  "object_store",
- "rand 0.10.2",
+ "rand 0.10.4",
  "rsa 0.10.0-rc.18",
  "sealed_test",
  "serde",
@@ -6031,7 +6031,7 @@ dependencies = [
  "leptos-fluent",
  "multer",
  "object_store",
- "rand 0.10.2",
+ "rand 0.10.4",
  "rsa 0.10.0-rc.18",
  "sphare_core_apub",
  "sphare_core_common",
@@ -6057,12 +6057,11 @@ dependencies = [
  "fluent-templates",
  "leptos",
  "leptos-fluent",
- "leptos_axum",
  "leptos_router",
  "log",
  "lru",
  "openidconnect",
- "rand 0.10.2",
+ "rand 0.10.4",
  "reqwest 0.12.24",
  "rsa 0.10.0-rc.18",
  "serde",
@@ -6295,7 +6294,7 @@ dependencies = [
  "log",
  "md-5",
  "memchr",
- "rand 0.10.2",
+ "rand 0.10.4",
  "serde",
  "serde_json",
  "sha2 0.11.0",

@@ -30,7 +30,7 @@ float-cmp = "0.10.0"
 fluent-templates = "0.14.0"
 futures-util = "0.3.32"
 multer = "3.1.0"
-rand = "0.10.2"
+rand = "0.10.4"
 wiremock = "0.6"
 
 [features]
