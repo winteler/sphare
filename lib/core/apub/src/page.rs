@@ -390,10 +390,8 @@ pub async fn insert_or_update_post(
     let (body, markdown_body) = page.get_main_and_md_content()?;
     let link = page.get_link().unwrap_or_default();
     let apub_community_tags = page.get_apub_community_tags();
-    println!("Identify missing tags");
     // Check if community tags are already loaded, if not fetch them from the source and insert them in the database
     let missing_community_tag_vec = identify_missing_apub_community_tags(&apub_community_tags, &sphere.name, apub_helper.get_db_pool()).await?;
-    println!("Missing tags: {missing_community_tag_vec:?}");
     if !missing_community_tag_vec.is_empty() {
         log::info!("Apub community tags are missing, refetch community {}. Missing tags: {missing_community_tag_vec:?}", sphere.apub_id);
         let refreshed_result = sphere.apub_id.dereference(apub_helper).await;

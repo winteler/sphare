@@ -195,7 +195,7 @@ fn PostBottomWidgetBar(
     let post_id = post.post.post_id;
     let author_id = post.post.creator_id;
     let is_active = post.post.is_active();
-    let post_link = get_post_link(&*sphere_state.sphere_name.get_untracked(), post.post.satellite_id, post.post.post_id);
+    let post_link = get_post_link(&sphere_state.sphere_name.get_untracked(), post.post.satellite_id, post.post.post_id);
     let stored_post = StoredValue::new(post.clone());
     view! {
         <div class="flex items-center gap-1">
@@ -503,7 +503,7 @@ pub fn EditPostForm(
         move |_| get_post_inherited_attributes(post_id)
     );
 
-    // effect also needed here as the one in editor.rs somehow doesn't work inside a suspense
+    // effect also needed here as the one in editor.rs somehow doesn't work inside a Suspense
     Effect::new(move || adjust_textarea_height(title_textarea_ref));
     Effect::new(move || adjust_textarea_height(body_data.textarea_ref));
     Effect::new(move || adjust_textarea_height(link_textarea_ref));

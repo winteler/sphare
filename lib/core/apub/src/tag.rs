@@ -131,10 +131,7 @@ pub async fn identify_missing_apub_community_tags<'a>(
     db_pool: &PgPool,
 ) -> Result<Vec<&'a ApubCommunityTag>, AppError> {
     let current_category_set: HashSet<String> = get_sphere_category_vec(sphere_name, db_pool).await?.into_iter().map(|c| c.category_apub_id).collect();
-    let missing_community_tag_vec = community_tag_vec.iter().filter_map(|tag| match current_category_set.contains(&tag.id.to_string()) {
-        true => None,
-        false => Some(tag),
-    }).collect();
+    let missing_community_tag_vec = community_tag_vec.iter().filter(|tag| !current_category_set.contains(&tag.id.to_string())).collect();
     Ok(missing_community_tag_vec)
 }
 

@@ -22,6 +22,7 @@ use url::Url;
 use sphare_core_apub::group::ApubSphere;
 use sphare_core_apub::page::ApubPost;
 use sphare_core_apub::person::ApubPerson;
+use sphare_core_apub::tag::{ApubCommunityTag, ApubTag};
 use sphare_core_common::activity_pub::ApubHelper;
 use sphare_core_common::constants::RSA_KEY_SIZE;
 use sphare_core_common::errors::AppError;
@@ -345,6 +346,24 @@ pub fn get_mocked_apub_sphere(mock_server_uri: &str) -> ApubSphere {
 pub fn get_apub_post(sphere_apub_id: &Url, creator_apub_id: &ObjectId<ApubPerson>) -> ApubPost {
     let mut post_apub_id = sphere_apub_id.clone();
     post_apub_id = append_path_segment_to_url(post_apub_id, "p/11");
+    ApubPost {
+        apub_id: post_apub_id.into(),
+        sphere_apub_id: sphere_apub_id.clone().into(),
+        person_id: creator_apub_id.clone(),
+        title: "Believe it or not".to_string(),
+        content: "straight to jail".to_string(),
+        markdown_content: None,
+        is_nsfw: false,
+        is_spoiler: false,
+        apub_tag_vec: vec![],
+        update_timestamp: None,
+    }
+}
+
+pub fn get_apub_post_with_apub_tags(sphere_apub_id: &Url, creator_apub_id: &ObjectId<ApubPerson>) -> ApubPost {
+    let mut post_apub_id = sphere_apub_id.clone();
+    post_apub_id = append_path_segment_to_url(post_apub_id, "p/11");
+    // TODO add community tags
     ApubPost {
         apub_id: post_apub_id.into(),
         sphere_apub_id: sphere_apub_id.clone().into(),

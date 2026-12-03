@@ -153,13 +153,12 @@ pub fn get_apub_community_tag(
     category_description: &str,
     sphere_apub_id: &Url
 ) -> ApubCommunityTag {
-    let tag_json = json!(
-        {
-            "type": "CommunityPostTag",
-            "id": format!("{sphere_apub_id}/tag/{category_name}"),
-            "name": category_name,
-            "content": category_description,
-        }
-    );
-    serde_json::from_value(tag_json).expect("Should deserialize community tag")
+    ApubCommunityTag {
+        kind: Default::default(),
+        id: Url::parse(&format!("{sphere_apub_id}/category/{category_name}")).expect("Category url should be valid"),
+        name: category_name.to_string(),
+        display_name: None,
+        content: Some(category_description.to_string()),
+        color: None,
+    }
 }

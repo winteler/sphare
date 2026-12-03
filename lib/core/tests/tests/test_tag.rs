@@ -4,7 +4,7 @@ use sphare_core_common::colors::Color;
 use sphare_core_sphere::sphere::ssr::create_sphere;
 use sphare_core_sphere::sphere_category::ssr::set_sphere_category;
 use sphare_core_user::user::User;
-use crate::apub_factory::get_apub_community_tag;
+use crate::apub_factory::{get_apub_community_tag};
 use crate::apub_utils::test_sphere_category_vec;
 use crate::common::{create_test_user, get_db_pool};
 use crate::utils::{init_local_instance_and_get_apub_config};

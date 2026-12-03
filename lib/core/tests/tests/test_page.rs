@@ -204,3 +204,16 @@ async fn test_insert_or_update_post() {
     assert_eq!(post.sphere_id, sphere.sphere_id);
     assert_eq!(inserted_post_with_apub_info.sphere_apub_id, apub_post.sphere_apub_id.to_string());
 }
+
+#[tokio::test]
+async fn test_insert_or_update_post_with_missing_apub_community_tag() {
+    let db_pool = get_db_pool().await;
+    let (_, apub_config) = init_local_instance_and_get_apub_config(&db_pool).await;
+    let apub_data = apub_config.to_request_data();
+
+    let user = create_test_user(&db_pool).await;
+    let person = get_person_by_username(&user.username, &db_pool).await.expect("Person should be in DB.");
+    let person_apub_id: ObjectId<ApubPerson> = Url::parse(&person.actor_id).expect("Person apub ID should be valid url").into();
+
+    // TODO mock apub sphere without community tags, load it, add community tags to mock, load post, check that community tags are added
+}
