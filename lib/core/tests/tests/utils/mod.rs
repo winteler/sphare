@@ -22,7 +22,6 @@ use url::Url;
 use sphare_core_apub::group::ApubSphere;
 use sphare_core_apub::page::ApubPost;
 use sphare_core_apub::person::ApubPerson;
-use sphare_core_apub::tag::{ApubCommunityTag, ApubTag};
 use sphare_core_common::activity_pub::ApubHelper;
 use sphare_core_common::constants::RSA_KEY_SIZE;
 use sphare_core_common::errors::AppError;
@@ -320,6 +319,7 @@ pub fn get_apub_sphere() -> ApubSphere {
         Url::parse("https://www.sphare.space/inbox").expect("Should be valid inbox"),
         pub_key_pem,
         Some(priv_key),
+        Utc::now(),
     )
 }
 
@@ -340,6 +340,7 @@ pub fn get_mocked_apub_sphere(mock_server_uri: &str) -> ApubSphere {
         inbox_url,
         pub_key_pem,
         Some(priv_key),
+        Utc::now(),
     )
 }
 
@@ -428,6 +429,15 @@ pub async fn update_notification_timestamp(
         .await?;
 
     Ok(notification)
+}
+
+pub async fn set_apub_sphere_stale(sphere_apub_id: &ObjectId<ApubSphere>, db_pool: &PgPool) {
+    sqlx::query!(
+        "UPDATE spheres
+        SET timestamp = '1970-01-01'
+        WHERE sphere_apub_id = $1",
+        sphere_apub_id.to_string(),
+    ).execute(db_pool).await.expect("Should make sphere stale");
 }
 
 pub fn get_png_data() -> &'static[u8] {

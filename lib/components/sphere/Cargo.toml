@@ -34,6 +34,7 @@ strum.workspace = true
 default = []
 hydrate = [
     "leptos/hydrate",
+    "sphare_core_content/hydrate",
     "sphare_iface_user/hydrate",
     "sphare_iface_sphere/hydrate",
     "sphare_iface_content/hydrate",

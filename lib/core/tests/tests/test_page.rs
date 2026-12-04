@@ -5,18 +5,21 @@ use activitypub_federation::protocol::values::{MediaTypeMarkdown, MediaTypeMarkd
 use activitypub_federation::traits::{Object};
 use url::Url;
 
-use sphare_core_apub::group::ApubSphere;
+use sphare_core_apub::group::{get_sphere_by_apub_id, ApubSphere};
 use sphare_core_apub::page::{insert_or_update_post, ApubPost, Page, load_post_by_apub_id};
 use sphare_core_apub::person::{get_person_by_username, ApubPerson};
+use sphare_core_apub::tag::ApubTag;
 use sphare_core_apub::utils::{Source};
 use sphare_core_common::activity_pub::{AttributedTo};
+use sphare_core_common::common::SphereCategoryHeader;
 use sphare_core_content::post::Post;
-use sphare_core_content::post::ssr::{get_post_by_id};
+use sphare_core_content::post::ssr::{get_post_by_id, get_post_with_info_by_id};
 use sphare_core_sphere::sphere::ssr::create_sphere;
 use crate::apub_factory::{mock_apub_group, mock_apub_group_moderators, mock_apub_persons};
+use crate::apub_utils::{test_sphere_category_vec};
 use crate::common::{create_test_user, get_db_pool};
 use crate::data_factory::{create_sphere_with_post};
-use crate::utils::{get_apub_post, get_updated_apub_post, init_local_instance_and_get_apub_config};
+use crate::utils::{get_apub_post, get_apub_post_with_apub_tags, get_updated_apub_post, init_local_instance_and_get_apub_config, set_apub_sphere_stale};
 
 mod apub_factory;
 mod apub_utils;
@@ -136,7 +139,7 @@ async fn test_apub_post_from_json() {
 
     let mock_server = wiremock::MockServer::start().await; // binds 127.0.0.1:<ephemeral port>
 
-    let group = mock_apub_group(&mock_server).await;
+    let group = mock_apub_group(&mock_server, true).await;
 
     let mod_name_vec = ["alice", "bob", "charles"];
     let mod_apub_id_vec: Vec<ObjectId<ApubPerson>> = mock_apub_persons(&mod_name_vec, &mock_server).await;
@@ -214,6 +217,47 @@ async fn test_insert_or_update_post_with_missing_apub_community_tag() {
     let user = create_test_user(&db_pool).await;
     let person = get_person_by_username(&user.username, &db_pool).await.expect("Person should be in DB.");
     let person_apub_id: ObjectId<ApubPerson> = Url::parse(&person.actor_id).expect("Person apub ID should be valid url").into();
+    let apub_person = person.try_into().expect("Should convert person to apub person");
 
-    // TODO mock apub sphere without community tags, load it, add community tags to mock, load post, check that community tags are added
+    let mock_server = wiremock::MockServer::start().await; // binds 127.0.0.1:<ephemeral port>
+    let group = mock_apub_group(&mock_server, false).await;
+
+    let mod_name_vec = ["alice", "bob", "charles"];
+    let mod_apub_id_vec: Vec<ObjectId<ApubPerson>> = mock_apub_persons(&mod_name_vec, &mock_server).await;
+
+    mock_apub_group_moderators(&group.id, &mod_apub_id_vec[0..2], &mock_server).await;
+
+    let apub_sphere = ApubSphere::from_json(group.clone(), &apub_data).await.expect("Should get ApubSphere");
+
+    mock_server.reset().await;
+    set_apub_sphere_stale(&apub_sphere.apub_id, &db_pool).await;
+
+    let group = mock_apub_group(&mock_server, true).await;
+    mock_apub_group_moderators(&group.id, &mod_apub_id_vec[0..2], &mock_server).await;
+
+    let mut apub_post = get_apub_post_with_apub_tags(apub_sphere.apub_id.inner(), &person_apub_id);
+    apub_post.apub_tag_vec = group.tags.iter().map(|t| ApubTag::CommunityTag(t.clone())).collect();
+    let page = apub_post.clone().into_json(&apub_data).await.expect("Should get page");
+
+    let inserted_post_with_apub_info = insert_or_update_post(&page, &apub_person, &apub_sphere, &apub_data).await.expect("Should insert or update page");
+    let post = get_post_with_info_by_id(inserted_post_with_apub_info.post.post_id, None, &db_pool).await.expect("Post should be in DB.");
+    let sphere = get_sphere_by_apub_id(apub_sphere.apub_id.inner(), &db_pool).await.expect("Should load sphere").expect("Sphere should be some");
+
+    assert_eq!(inserted_post_with_apub_info.post, post.post);
+    check_apub_post_match_post(&apub_post, &post.post);
+    assert_eq!(post.post.sphere_id, sphere.sphere_id);
+    assert_eq!(inserted_post_with_apub_info.sphere_apub_id, apub_post.sphere_apub_id.to_string());
+    assert_eq!(
+        post.sphere_category_vec,
+        page.tag.into_iter().filter_map(|t| match t {
+            ApubTag::CommunityTag(t) => Some(SphereCategoryHeader {
+                category_id: 1,
+                category_name: t.name,
+                category_color: t.color.unwrap_or_default(),
+            }),
+            _ => None,
+        }).collect::<Vec<_>>()
+    );
+
+    test_sphere_category_vec(&sphere, &group.tags, &db_pool).await;
 }

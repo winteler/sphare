@@ -130,7 +130,7 @@ pub struct ApubPost {
     pub update_timestamp: Option<DateTime<Utc>>,
 }
 
-#[derive(Clone, Debug, PartialEq, PartialOrd, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, sqlx::FromRow)]
 pub struct PostJoinApubInfo {
     #[cfg_attr(feature = "ssr", sqlx(flatten))]
     pub post: Post,

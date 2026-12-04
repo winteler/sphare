@@ -20,6 +20,7 @@ validator = { workspace = true, optional = true }
 default = []
 hydrate = [
     "leptos/hydrate",
+    "sphare_core_content/hydrate",
 ]
 ssr = [
     "leptos/ssr",

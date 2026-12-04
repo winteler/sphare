@@ -161,7 +161,7 @@ async fn test_apub_sphere_object_from_json() {
 
     let mock_server = wiremock::MockServer::start().await; // binds 127.0.0.1:<ephemeral port>
 
-    let mut group = mock_apub_group(&mock_server).await;
+    let mut group = mock_apub_group(&mock_server, true).await;
 
     let mod_name_vec = ["alice", "bob", "charles"];
     let mod_apub_id_vec: Vec<ObjectId<ApubPerson>> = mock_apub_persons(&mod_name_vec, &mock_server).await;

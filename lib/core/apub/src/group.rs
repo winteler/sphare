@@ -94,6 +94,7 @@ pub struct ApubSphere {
     inbox: Url,
     public_key: String,
     private_key: Option<RsaPrivateKey>,
+    last_refresh_timestamp: DateTime<Utc>,
 }
 
 /*#[derive(Clone, Debug, PartialEq)]
@@ -114,6 +115,7 @@ impl ApubSphere {
         inbox: Url,
         public_key: String,
         private_key: Option<RsaPrivateKey>,
+        last_refresh_timestamp: DateTime<Utc>,
     ) -> Self {
         Self {
             apub_id,
@@ -125,15 +127,19 @@ impl ApubSphere {
             inbox,
             public_key,
             private_key,
+            last_refresh_timestamp,
         }
     }
 
-    async fn load_collections(&self, group: &Group, context: &Data<ApubHelper>) -> Result<(), AppError> {
-        self.load_moderators(group, context).await?;
-        load_group_categories(group.id.inner(), &group.tags, context).await?;
+    async fn load_collections(&self, group: &Group, context: &Data<ApubHelper>) {
+        if let Err(e) = self.load_moderators(group, context).await {
+            log::warn!("Failed to load moderators for ApubSphere {}, error: {e}", group.id);
+        }
+        if let Err(e) = load_group_categories(group.id.inner(), &group.tags, context).await {
+            log::warn!("Failed to load group categories for ApubSphere {}, error: {e}", group.id);
+        }
         // TODO pinned posts
         // TODO initial content
-        Ok(())
     }
 
     async fn load_moderators(&self, group: &Group, context: &Data<ApubHelper>) -> Result<(), AppError> {
@@ -177,6 +183,7 @@ impl TryFrom<Sphere> for ApubSphere {
             inbox: Url::parse(&sphere.inbox)?,
             public_key: sphere.public_key,
             private_key: None,
+            last_refresh_timestamp: sphere.timestamp,
         })
     }
 }
@@ -262,12 +269,13 @@ impl Object for ApubSphere {
     async fn from_json(json: Self::Kind, data: &Data<Self::DataType>) -> Result<Self, Self::Error> {
         let function_user = get_admin_function_user(data.app_data().get_db_pool()).await?;
         let sphere = insert_or_update_sphere(&json, &function_user, data.app_data().get_db_pool()).await?;
-
         let apub_sphere: ApubSphere = sphere.try_into()?;
-        if let Err(e) = apub_sphere.load_collections(&json, data).await {
-            log::warn!("Failed to load collections for ApubSphere {}, error: {e}", apub_sphere.apub_id);
-        }
+        apub_sphere.load_collections(&json, data).await;
         Ok(apub_sphere)
+    }
+
+    fn last_refreshed_at(&self) -> Option<DateTime<Utc>> {
+        Some(self.last_refresh_timestamp)
     }
 }
 
@@ -358,6 +366,7 @@ pub async fn insert_or_update_sphere(
 #[cfg(test)]
 mod tests {
     use activitypub_federation::traits::{Actor};
+    use chrono::{Utc};
     use rand::prelude::StdRng;
     use rand::rngs::SysRng;
     use rand::SeedableRng;
@@ -383,6 +392,7 @@ mod tests {
             inbox: Url::parse("https://www.sphare.space/inbox").expect("Should be valid inbox"),
             public_key: pub_key_pem,
             private_key: Some(priv_key),
+            last_refresh_timestamp: Utc::now(),
         }
     }
     #[test]
