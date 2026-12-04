@@ -22,7 +22,6 @@ use url::Url;
 use sphare_core_apub::group::ApubSphere;
 use sphare_core_apub::page::ApubPost;
 use sphare_core_apub::person::ApubPerson;
-use sphare_core_apub::tag::{ApubCommunityTag, ApubTag};
 use sphare_core_common::activity_pub::ApubHelper;
 use sphare_core_common::constants::RSA_KEY_SIZE;
 use sphare_core_common::errors::AppError;

@@ -16,10 +16,21 @@ pub fn get_mock_server_url(mock_server: &MockServer) -> Url {
     Url::parse(&format!("http://localhost:{}", mock_server.address().port())).expect("Mock server uri should be valid")
 }
 
-pub async fn mock_apub_group(mock_server: &MockServer) -> Group {
+pub async fn mock_apub_group(mock_server: &MockServer, with_apub_tags: bool) -> Group {
     let mock_server_url = get_mock_server_url(mock_server);
+    let group_apub_id = format!("{mock_server_url}c/tenforward");
+    let apub_tags = match with_apub_tags {
+        true => json!([
+            {
+                "type": "CommunityPostTag",
+                "id": format!("{mock_server_url}c/tenforward/tag/news"),
+                "name": "news",
+            }
+        ]),
+        false => json!([]),
+    };
     let group_json = json!({
-        "id": format!("{mock_server_url}c/tenforward"),
+        "id": group_apub_id.clone(),
         "type": "Group",
         "preferredUsername": "tenforward",
         "name": "Ten Forward",
@@ -63,13 +74,7 @@ pub async fn mock_apub_group(mock_server: &MockServer) -> Group {
                 "name": "Deutsch"
             }
         ],
-        "tags": [
-            {
-                "type": "CommunityPostTag",
-                "id": format!("{mock_server_url}c/tenforward/tag/news"),
-                "name": "news",
-            }
-        ],
+        "tags": apub_tags,
         "published": "2019-06-02T16:43:50.799554Z",
         "updated": "2021-03-10T17:18:10.498868Z"
     });
