@@ -25,6 +25,7 @@ use sphare_core_common::activity_pub::{ApubHelper, AttributedTo, PersonOrGroupTy
 use sphare_core_common::errors::AppError;
 use sphare_core_common::instance::ssr::get_or_insert_instance;
 use sphare_core_common::to_app_error;
+use sphare_core_sphere::rule::ssr::get_rule_vec;
 use sphare_core_sphere::sphere::Sphere;
 use sphare_core_sphere::sphere_category::ssr::get_sphere_category_vec;
 use sphare_core_user::role::{AdminRole};
@@ -32,6 +33,7 @@ use sphare_core_user::user::ssr::get_admin_function_user;
 use sphare_core_user::user::User;
 use crate::community_moderator::{handle_community_moderators, ApubCommunityModerators};
 use crate::person::ApubPerson;
+use crate::community_rule::ApubCommunityRule;
 use crate::tag::{load_group_categories, ApubCommunityTag};
 use crate::utils::{generate_outbox_url, Endpoints, ImageObject, LanguageTag, Source};
 
@@ -81,6 +83,8 @@ pub struct Group {
     pub(crate) discoverable: Option<bool>,
     #[serde(deserialize_with = "deserialize_skip_error", default)]
     pub tags: Vec<ApubCommunityTag>,
+    #[serde(deserialize_with = "deserialize_skip_error", default)]
+    pub rules: Vec<ApubCommunityRule>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -138,6 +142,7 @@ impl ApubSphere {
         if let Err(e) = load_group_categories(group.id.inner(), &group.tags, context).await {
             log::warn!("Failed to load group categories for ApubSphere {}, error: {e}", group.id);
         }
+        // TODO load rules
         // TODO pinned posts
         // TODO initial content
     }
@@ -212,6 +217,10 @@ impl Object for ApubSphere {
         self.apub_id.inner()
     }
 
+    fn last_refreshed_at(&self) -> Option<DateTime<Utc>> {
+        Some(self.last_refresh_timestamp)
+    }
+
     async fn read_from_id(
         sphere_apub_id: Url,
         data: &Data<Self::DataType>,
@@ -227,6 +236,8 @@ impl Object for ApubSphere {
     async fn into_json(self, data: &Data<Self::DataType>) -> Result<Self::Kind, Self::Error> {
         let sphere_category_vec = get_sphere_category_vec(&self.name, data.app_data().get_db_pool()).await?;
         let tags = sphere_category_vec.into_iter().filter_map(|sphere_category| sphere_category.try_into().ok()).collect();
+        let sphere_rule_vec = get_rule_vec(Some(&self.name), data.app_data().get_db_pool()).await?;
+        let rules = sphere_rule_vec.into_iter().filter_map(|sphere_rule| sphere_rule.try_into().ok()).collect();
         Ok(Self::Kind {
             kind: Default::default(),
             id: self.apub_id.clone(),
@@ -254,6 +265,7 @@ impl Object for ApubSphere {
             updated: None,
             discoverable: None,
             tags,
+            rules,
         })
     }
 
@@ -272,10 +284,6 @@ impl Object for ApubSphere {
         let apub_sphere: ApubSphere = sphere.try_into()?;
         apub_sphere.load_collections(&json, data).await;
         Ok(apub_sphere)
-    }
-
-    fn last_refreshed_at(&self) -> Option<DateTime<Utc>> {
-        Some(self.last_refresh_timestamp)
     }
 }
 

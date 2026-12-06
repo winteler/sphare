@@ -23,6 +23,7 @@ use sphare_core_common::instance::ssr::{init_local_instance};
 use sphare_core_user::session::ssr::{AuthSession};
 use sphare_core_user::user::ssr::UserLockCache;
 use sphare_core_user::user::User;
+use sphare_core_sphere::rule::ssr::init_base_rules;
 
 use sphare_iface_user::user::ssr::http_get_user;
 
@@ -219,6 +220,7 @@ async fn main() {
     let app_origin = &get_app_origin().expect("App origin should be set");
     let instance_url = Url::parse(&app_origin).expect("App origin url should be valid");
     init_local_instance(&instance_url, &pool).await.expect("Failed to upsert own-instance");
+    init_base_rules(&pool).await.expect("Failed to initialize base rules");
 
     let session_config = SessionConfig::default()
         .with_table_name("sessions")

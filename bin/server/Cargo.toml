@@ -8,6 +8,7 @@ edition = "2024"
 [dependencies]
 sphare_core_common = { path = "../../lib/core/common", default-features = false, features = ["ssr"] }
 sphare_core_user = { path = "../../lib/core/user", default-features = false, features = ["ssr"] }
+sphare_core_sphere = { path = "../../lib/core/sphere", default-features = false, features = ["ssr"] }
 sphare_iface_user = { path = "../../lib/interfaces/user", default-features = false, features = ["ssr"] }
 sphare_cmp_utils = { path = "../../lib/components/utils", default-features = false, features = ["ssr"] }
 sphare_app = { path = "../../lib/components/app", default-features = false, features = ["ssr"] }

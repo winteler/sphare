@@ -23,7 +23,9 @@ pub struct SphereCategoryHeader {
 pub struct Rule {
     pub rule_id: i64,
     pub rule_key: i64, // business id to track rule across updates
+    pub rule_apub_id: String,
     pub sphere_id: Option<i64>,
+    pub instance_id: i64,
     pub priority: i16,
     pub title: String,
     pub description: String,

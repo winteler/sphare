@@ -65,13 +65,13 @@ pub async fn load_group_categories(
 ) -> Result<(), AppError> {
 
     let apub_id_vec: Vec<String> = community_tag_vec.iter().map(|t| t.id.to_string()).collect();
-    let category_name_vec: Vec<String> = community_tag_vec.iter().map(|t| t.name.clone()).collect();
+    let category_name_vec: Vec<String> = community_tag_vec.iter().map(|t| t.display_name.clone().unwrap_or(t.name.clone())).collect();
     let color_vec: Vec<i16> = community_tag_vec.iter().map(|t| t.color.unwrap_or_default() as i16).collect();
     let description_vec: Vec<String> = community_tag_vec.iter().map(|t| t.content.clone().unwrap_or_default()).collect();
 
     let function_user_type: &'static str = FunctionUserType::AdminBot.into();
-
-    // Upsert categories and delete those no longer presents
+    
+    // Upsert categories and set those no longer presents as not active
     sqlx::query!(
         r#"
         WITH community_tags AS (
@@ -99,8 +99,8 @@ pub async fn load_group_categories(
                     WHERE function_user_type = $6
                 )
             FROM community_tags c, remote_sphere s
-            ON CONFLICT (sphere_id, category_name) DO UPDATE
-            SET category_apub_id = EXCLUDED.category_apub_id,
+            ON CONFLICT (category_apub_id) DO UPDATE
+            SET category_name = EXCLUDED.category_name,
                 description = EXCLUDED.description,
                 category_color = EXCLUDED.category_color,
                 creator_id = EXCLUDED.creator_id,

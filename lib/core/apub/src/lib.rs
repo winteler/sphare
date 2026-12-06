@@ -1,6 +1,8 @@
 #[cfg(feature = "ssr")]
 pub mod community_moderator;
 #[cfg(feature = "ssr")]
+pub mod community_rule;
+#[cfg(feature = "ssr")]
 pub mod group;
 #[cfg(feature = "ssr")]
 pub mod page;

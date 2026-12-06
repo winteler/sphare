@@ -1,8 +1,13 @@
 use leptos::prelude::*;
 use leptos_fluent::tr;
+use strum::IntoEnumIterator;
+use url::Url;
+
 use sphare_core_common::editor::ssr::get_html_and_markdown_strings;
 use sphare_core_common::errors::AppError;
-use sphare_core_sphere::rule::ssr::{add_rule, remove_rule, update_rule};
+use sphare_core_common::instance::ssr::get_or_insert_instance;
+use sphare_core_common::routes::get_app_origin;
+use sphare_core_sphere::rule::ssr::{add_rule, init_base_rules, remove_rule, update_rule};
 use sphare_core_sphere::rule::ssr::{get_rule_vec, load_rule_by_id};
 use sphare_core_sphere::rule::{get_rule_description, get_rule_title, BaseRule};
 use sphare_core_sphere::sphere::ssr::create_sphere;
@@ -106,6 +111,7 @@ async fn test_add_rule() -> Result<(), AppError> {
     let lead = User::get(lead.person_id, &db_pool).await.expect("User should be loaded after sphere creation");
 
     let title = BaseRule::BeRespectful.into();
+    let title_2 = BaseRule::RespectRules.into();
     let description = "description";
     let (md_description, _) = get_html_and_markdown_strings(description, true).expect("Should get md description");
 
@@ -114,7 +120,7 @@ async fn test_add_rule() -> Result<(), AppError> {
     assert_eq!(add_rule(&sphere.sphere_name, 1, title, description, false, &user, &db_pool).await, Err(AppError::InsufficientPrivileges));
     let rule_1 = add_rule(&sphere.sphere_name, 1, title, description, false, &lead, &db_pool).await.expect("Rule should be created.");
     // creating rule_2 should increment rule_1's priority
-    let rule_2 = add_rule(&sphere.sphere_name, 1, title, description, true, &admin, &db_pool).await.expect("Rule should be created.");
+    let rule_2 = add_rule(&sphere.sphere_name, 1, title_2, description, true, &admin, &db_pool).await.expect("Rule should be created.");
 
     assert_eq!(rule_1.sphere_id, Some(sphere.sphere_id));
     assert_eq!(rule_1.priority, 1);
@@ -125,12 +131,12 @@ async fn test_add_rule() -> Result<(), AppError> {
 
     assert_eq!(rule_2.sphere_id, Some(sphere.sphere_id));
     assert_eq!(rule_2.priority, 1);
-    assert_eq!(rule_2.title, title);
+    assert_eq!(rule_2.title, title_2);
     assert_eq!(rule_2.description, md_description);
     assert_eq!(rule_2.markdown_description.as_deref(), Some(description));
     assert_eq!(rule_2.person_id, admin.person_id);
 
-    let common_rule_2 = add_base_rule(0, title, description, Some("common_md"), &admin, &db_pool).await.expect("Rule should be created.");
+    let common_rule_2 = add_base_rule(0, title_2, description, Some("common_md"), &admin, &db_pool).await.expect("Rule should be created.");
     let sphere_rule_vec = get_rule_vec(Some(&sphere.sphere_name), &db_pool).await.expect("Sphere rules should be loaded");
     assert_eq!(sphere_rule_vec.len(), 4);
     assert_eq!(sphere_rule_vec.first(), Some(&common_rule_2));
@@ -152,17 +158,21 @@ async fn test_update_rule() -> Result<(), AppError> {
     let lead = User::get(lead.person_id, &db_pool).await.expect("User should be loaded after sphere creation");
 
     let title: &str = BaseRule::BeRespectful.into();
+    let title_2: &str = "rule 2";
+    let title_3: &str = "rule 3";
     let description = "description";
     let updated_title = BaseRule::PlatformIntegrity.into();
+    let updated_title_2 = "updated rule 2";
+    let updated_title_3 = "updated rule 3";
     let updated_desc = "updated";
     let (updated_md_desc, _) = get_html_and_markdown_strings(updated_desc, true).expect("Should get updated md description");
 
     let common_rule_1 = add_base_rule(0, title, description, None, &admin, &db_pool).await.expect("Rule should be created.");
     let common_rule_2 = add_base_rule(1, BaseRule::RespectRules.into(), "0", None, &admin, &db_pool).await.expect("Rule should be created.");
-    let common_rule_3 = add_base_rule(2, BaseRule::RespectRules.into(), "0", Some("md"), &admin, &db_pool).await.expect("Rule should be created.");
+    let common_rule_3 = add_base_rule(2, BaseRule::PlatformIntegrity.into(), "0", Some("md"), &admin, &db_pool).await.expect("Rule should be created.");
     let rule_1 = add_rule(&sphere.sphere_name, 0, title, description, false, &lead, &db_pool).await.expect("Rule should be created.");
-    let rule_2 = add_rule(&sphere.sphere_name, 1, title, description, false, &admin, &db_pool).await.expect("Rule should be created.");
-    let rule_3 = add_rule(&sphere.sphere_name, 2, title, description, true, &admin, &db_pool).await.expect("Rule should be created.");
+    let rule_2 = add_rule(&sphere.sphere_name, 1, title_2, description, false, &admin, &db_pool).await.expect("Rule should be created.");
+    let rule_3 = add_rule(&sphere.sphere_name, 2, title_3, description, true, &admin, &db_pool).await.expect("Rule should be created.");
 
     let common_rule_1_updated = update_base_rule(0, 1, updated_title, updated_desc, None, &admin, &db_pool).await.expect("Rule should be updated.");
     assert_eq!(common_rule_1_updated.rule_key, common_rule_1.rule_key);
@@ -173,21 +183,21 @@ async fn test_update_rule() -> Result<(), AppError> {
 
     assert_eq!(update_rule(&sphere.sphere_name, 1, 0, updated_title, updated_desc, false, &user, &db_pool).await, Err(AppError::InsufficientPrivileges));
     let rule_2_updated = update_rule(
-        &sphere.sphere_name, 1, 0, updated_title, updated_desc, true, &lead, &db_pool
+        &sphere.sphere_name, 1, 0, updated_title_2, updated_desc, true, &lead, &db_pool
     ).await.expect("Rule should be updated.");
     assert_eq!(rule_2_updated.rule_key, rule_2.rule_key);
     assert_eq!(rule_2_updated.priority, 0);
     assert_eq!(rule_2_updated.sphere_id, Some(sphere.sphere_id));
-    assert_eq!(rule_2_updated.title, updated_title);
+    assert_eq!(rule_2_updated.title, updated_title_2);
     assert_eq!(rule_2_updated.description, updated_md_desc);
     assert_eq!(rule_2_updated.markdown_description.as_deref(), Some(updated_desc));
     let rule_3_updated = update_rule(
-        &sphere.sphere_name, 2, 1, updated_title, updated_desc, false, &admin, &db_pool
+        &sphere.sphere_name, 2, 1, updated_title_3, updated_desc, false, &admin, &db_pool
     ).await.expect("Rule should be updated.");
     assert_eq!(rule_3_updated.rule_key, rule_3.rule_key);
     assert_eq!(rule_3_updated.priority, 1);
     assert_eq!(rule_3_updated.sphere_id, Some(sphere.sphere_id));
-    assert_eq!(rule_3_updated.title, updated_title);
+    assert_eq!(rule_3_updated.title, updated_title_3);
     assert_eq!(rule_3_updated.description, updated_desc);
     assert_eq!(rule_3_updated.markdown_description, None);
 
@@ -214,12 +224,13 @@ async fn test_remove_rule() -> Result<(), AppError> {
     let lead = User::get(lead.person_id, &db_pool).await.expect("User should be loaded after sphere creation");
 
     let title: &str = BaseRule::BeRespectful.into();
+    let title_2: &str = "test rule";
     let description = "description";
 
     let _common_rule_1 = add_base_rule(0, title, description, None, &admin, &db_pool).await.expect("Rule should be created.");
     let common_rule_2 = add_base_rule(1, BaseRule::RespectRules.into(), "0", Some("md"), &admin, &db_pool).await.expect("Rule should be created.");
     let _rule_1 = add_rule(&sphere.sphere_name, 0, title, description, false, &lead, &db_pool).await.expect("Rule should be created.");
-    let rule_2 = add_rule(&sphere.sphere_name, 1, title, description, true, &admin, &db_pool).await.expect("Rule should be created.");
+    let rule_2 = add_rule(&sphere.sphere_name, 1, title_2, description, true, &admin, &db_pool).await.expect("Rule should be created.");
 
     assert_eq!(remove_base_rule(0, &admin, &db_pool).await, Ok(()));
 
@@ -240,6 +251,24 @@ async fn test_remove_rule() -> Result<(), AppError> {
     assert_eq!(sphere_rule_vec.first().unwrap().rule_id, common_rule_2.rule_id);
 
     Ok(())
+}
+
+#[tokio::test]
+async fn test_init_base_rules() {
+    let db_pool = get_db_pool().await;
+    init_base_rules(&db_pool).await.expect("Base rules should be initialized");
+
+    let base_rule_vec = get_rule_vec(None, &db_pool).await.expect("Base rules should be loaded");
+    let expected_base_rule_iter = BaseRule::iter().map(|rule| rule).collect::<Vec<_>>();
+    let local_instance_url = Url::parse(&get_app_origin().expect("Should get app origin")).expect("Should parse app origin");
+    let local_instance = get_or_insert_instance(&local_instance_url, &db_pool).await.expect("Should get local instance");
+    for (prio, (result_rule, expected_base_rule)) in base_rule_vec.iter().zip(expected_base_rule_iter).enumerate() {
+        assert_eq!(result_rule.title, expected_base_rule.to_string());
+        assert_eq!(result_rule.priority, prio as i16);
+        assert_eq!(result_rule.sphere_id.is_none(), true);
+        assert_eq!(result_rule.description.is_empty(), true);
+        assert_eq!(result_rule.instance_id, local_instance.instance_id);
+    }
 }
 
 #[test]

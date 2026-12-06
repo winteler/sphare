@@ -164,7 +164,9 @@ CREATE UNIQUE INDEX idx_unique_sphere_leader ON user_sphere_roles (sphere_id, pe
 CREATE TABLE rules (
     rule_id BIGSERIAL PRIMARY KEY,
     rule_key BIGSERIAL, -- business id to track rule across updates
+    rule_apub_id TEXT NOT NULL CHECK (LENGTH(rule_apub_id) <= 500),
     sphere_id BIGINT REFERENCES spheres (sphere_id),
+    instance_id BIGINT NOT NULL REFERENCES instances (instance_id),
     priority SMALLINT NOT NULL,
     title TEXT NOT NULL CHECK (
         LENGTH(title) <= 250 AND (
@@ -180,10 +182,17 @@ CREATE TABLE rules (
 );
 
 -- index to guarantee numbering of rules is unique
-CREATE UNIQUE INDEX idx_unique_rule ON rules (sphere_id, priority)
-    WHERE rules.delete_timestamp IS NULL;
+CREATE UNIQUE INDEX idx_unique_rule_priority ON rules (sphere_id, priority)
+    WHERE rules.sphere_id IS NOT NULL AND rules.delete_timestamp IS NULL;
+-- index to guarantee numbering of rules is unique
+CREATE UNIQUE INDEX idx_unique_instance_rule_priority ON rules (instance_id, priority)
+    WHERE rules.sphere_id IS NULL AND rules.delete_timestamp IS NULL;
 -- index to guarantee there is only one active rule for a given rule_key
 CREATE UNIQUE INDEX idx_unique_rule_key ON rules (rule_key)
+    WHERE rules.delete_timestamp IS NULL;
+CREATE UNIQUE INDEX idx_unique_rule_apub_id ON rules (rule_apub_id)
+    WHERE rules.delete_timestamp IS NULL;
+CREATE UNIQUE INDEX idx_unique_rule_title ON rules (instance_id, sphere_id, title)
     WHERE rules.delete_timestamp IS NULL;
 
 CREATE TABLE sphere_categories (
@@ -404,34 +413,3 @@ VALUES ('sphare-function-user', 'admin', '', 1, '', '', true, '');
 
 INSERT INTO users (person_id, oidc_id, email, admin_role, function_user_type, private_key, show_nsfw)
 VALUES (1, '', '', 'Admin', 'AdminBot', '', true);
-
--- add base rules
-INSERT INTO rules (sphere_id, priority, title, description, markdown_description, person_id)
-VALUES
-(
-null, 0,'BeRespectful', '',
- $$Treat all members of the community with respect. Healthy debate and differing opinions are welcome, but personal attacks, insults, or hostile behavior will not be tolerated.
-
-Always aim to contribute constructively and make Sphare a space where everyone feels safe to participate.$$,
-1
-),
-(
-null, 1,'RespectRules', '',
-$$Post in the appropriate communities and follow their rules. Make sure to use accurate titles, tags, and categories to help others understand the topic of your post. Stay on-topic and contribute in good faith on topics where you have a genuine interest - this helps keep communities organized, relevant, and welcoming for everyone.
-
-Furthermore, mature content that is not suitable for children (sexually explicit, graphic, violent or offensive) and spoilers must be labelled as NSFW and Spoilers respectively. You can find more details in our [Content Policy](/content_policy).$$,
-1
-),
-(
-null, 2,'NoIllegalContent', '',
-$$Any illegal content, content advocating or soliciting illegal acts or transactions and malicious content that aims to cause harm or negatively impact other users is strictly prohibited. More detail can be found in our [Content Policy](/content_policy).
-
-Violating this rule will lead to immediate removal of content and a permanent ban. Depending on the infraction, it can also be reported to authorities.$$,
-1
-),
-(
-null, 3,'PlatformIntegrity', '',
- $$Do not engage in any activity that harms, disrupts, or undermines the platform or its users. This includes (but is not limited to) inserting malicious code, exploiting bugs, evading bans, bypassing security measures, or helping others do so.
-
-Do not attempt to deceive users, manipulating votes or reputation systems, or make the site harder to use through spam, flooding, or disruptive behavior. Keep the platform safe, fair, and accessible for everyone.$$,
-1);
