@@ -17,7 +17,7 @@ use sphare_core_content::post::Post;
 use sphare_core_content::post::{PostTags, PostWithSphereInfo};
 use sphare_core_content::ranking::ssr::vote_on_content;
 use sphare_core_content::ranking::{Vote, VoteValue};
-use sphare_core_sphere::rule::ssr::add_rule;
+use sphare_core_sphere::rule::ssr::{add_rule, get_rule_apub_id};
 use sphare_core_sphere::satellite::ssr::create_satellite;
 use sphare_core_sphere::satellite::Satellite;
 use sphare_core_sphere::sphere::ssr::create_sphere;
@@ -512,6 +512,7 @@ pub async fn add_base_rule(
     db_pool: &PgPool,
 ) -> Result<Rule, AppError> {
     user.check_admin_role(AdminRole::Admin)?;
+    let rule_apub_id = get_rule_apub_id(None, title).expect("Should get rule apub id").to_string();
     sqlx::query!(
         "UPDATE rules
          SET priority = priority + 1
@@ -522,10 +523,13 @@ pub async fn add_base_rule(
     let rule = sqlx::query_as!(
         Rule,
         "INSERT INTO rules
-        (sphere_id, priority, title, description, markdown_description, person_id)
+        (rule_apub_id, sphere_id, instance_id, priority, title, description, markdown_description, person_id)
         VALUES (
-            NULL, $1, $2, $3, $4, $5
+            $1, NULL,
+            (SELECT instance_id FROM instances WHERE is_local = TRUE),
+            $2, $3, $4, $5, $6
         ) RETURNING *",
+        rule_apub_id,
         priority,
         title,
         description,
@@ -573,14 +577,18 @@ pub async fn update_base_rule(
         ).execute(db_pool).await?;
     }
 
+    let rule_apub_id = get_rule_apub_id(None, &current_rule.title)?;
     let new_rule = sqlx::query_as!(
         Rule,
         "INSERT INTO rules
-        (rule_key, sphere_id, priority, title, description, markdown_description, person_id)
+        (rule_key, rule_apub_id, sphere_id, instance_id, priority, title, description, markdown_description, person_id)
         VALUES (
-            $1, NULL, $2, $3, $4, $5, $6
+            $1, $2, NULL,
+            (SELECT instance_id FROM instances WHERE is_local = true),
+            $3, $4, $5, $6, $7
         ) RETURNING *",
         current_rule.rule_key,
+        rule_apub_id.to_string(),
         priority,
         title,
         description,

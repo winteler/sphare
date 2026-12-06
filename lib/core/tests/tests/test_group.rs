@@ -133,6 +133,7 @@ async fn test_apub_sphere_object_into_json() {
         "outbox": "https://www.sphare.space/c/SomeSphere/outbox",
         "language": [],
         "tags": [],
+        "rules": [],
     });
     assert_eq!(
         serde_json::to_string(&group_json).expect("Should serialize Group json"),

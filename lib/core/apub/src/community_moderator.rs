@@ -145,8 +145,7 @@ pub async fn handle_community_moderators(
                 s.sphere_id,
                 $3,
                 (
-                    SELECT p.person_id FROM persons p
-                    JOIN users u ON u.person_id = p.person_id
+                    SELECT person_id FROM users
                     WHERE function_user_type = $4
                 )
             FROM user_ids u, remote_sphere s
