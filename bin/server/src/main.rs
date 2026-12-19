@@ -218,7 +218,7 @@ async fn main() {
         .expect("Should be able to run SQLx migrations.");
 
     let app_origin = &get_app_origin().expect("App origin should be set");
-    let instance_url = Url::parse(&app_origin).expect("App origin url should be valid");
+    let instance_url = Url::parse(app_origin).expect("App origin url should be valid");
     init_local_instance(&instance_url, &pool).await.expect("Failed to upsert own-instance");
     init_base_rules(&pool).await.expect("Failed to initialize base rules");
 

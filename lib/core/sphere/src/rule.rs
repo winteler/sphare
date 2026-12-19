@@ -316,7 +316,7 @@ pub mod ssr {
                 WHERE r.rule_id IS NULL
             )
             INSERT INTO rules
-                (rule_key, rule_apub_id, sphere_id, instance_id, priority, title, description, markdown_description, person_id)
+                (rule_key, rule_apub_id, sphere_id, instance_id, priority, title, description, person_id)
             SELECT
                 COALESCE(rti.rule_key, nextval(pg_get_serial_sequence('rules', 'rule_key'))),
                 rti.rule_apub_id,
@@ -324,7 +324,6 @@ pub mod ssr {
                 (SELECT instance_id FROM instances WHERE is_local = TRUE),
                 rti.ord::smallint,
                 rti.title,
-                '',
                 '',
                 (
                     SELECT person_id FROM users

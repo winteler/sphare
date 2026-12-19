@@ -89,11 +89,11 @@ CREATE TABLE spheres (
     sphere_id BIGSERIAL PRIMARY KEY,
     sphere_apub_id TEXT UNIQUE NOT NULL CHECK (LENGTH(sphere_apub_id) <= 500),
     instance_id BIGINT NOT NULL REFERENCES instances (instance_id),
-    sphere_name TEXT UNIQUE NOT NULL CHECK (LENGTH(sphere_name) <= 20),
-    normalized_sphere_name TEXT UNIQUE NOT NULL GENERATED ALWAYS AS (
+    sphere_name TEXT NOT NULL CHECK (LENGTH(sphere_name) <= 20),
+    normalized_sphere_name TEXT NOT NULL GENERATED ALWAYS AS (
         normalize_sphere_name(sphere_name)
     ) STORED,
-    search_sphere_name TEXT UNIQUE NOT NULL GENERATED ALWAYS AS (
+    search_sphere_name TEXT NOT NULL GENERATED ALWAYS AS (
         format_for_search(sphere_name)
     ) STORED,
     description TEXT NOT NULL CHECK (LENGTH(description) <= 1000),
@@ -117,6 +117,9 @@ CREATE TABLE spheres (
 CREATE INDEX idx_search_sphere_name ON spheres(search_sphere_name);
 CREATE INDEX idx_sphere_document ON spheres USING GIN (sphere_document);
 CREATE INDEX idx_sphere_trigram ON spheres USING GIN (search_sphere_name gin_trgm_ops);
+CREATE UNIQUE INDEX idx_unique_sphere_name_by_instgance ON spheres (instance_id, sphere_name);
+CREATE UNIQUE INDEX idx_unique_local_sphere_normalized_name ON spheres (normalized_sphere_name)
+    WHERE is_local = TRUE;
 
 CREATE TABLE local_sphere_infos (
     sphere_id BIGINT NOT NULL REFERENCES spheres (sphere_id),
