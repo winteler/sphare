@@ -7,6 +7,7 @@ use url::Url;
 use wiremock::{Mock, MockServer, ResponseTemplate};
 use wiremock::matchers::{method, path};
 use sphare_core_apub::community_moderator::{generate_moderators_url, GroupModerators};
+use sphare_core_apub::community_rule::ApubCommunityRule;
 use sphare_core_apub::group::{ApubSphere, Group};
 use sphare_core_apub::person::ApubPerson;
 use sphare_core_apub::tag::ApubCommunityTag;
@@ -165,5 +166,20 @@ pub fn get_apub_community_tag(
         display_name: None,
         content: Some(category_description.to_string()),
         color: None,
+    }
+}
+
+pub fn get_apub_community_rule(
+    title: &str,
+    display_name: Option<&str>,
+    description: &str,
+    sphere_apub_id: &Url
+) -> ApubCommunityRule {
+    ApubCommunityRule {
+        kind: Default::default(),
+        id: Url::parse(&format!("{sphere_apub_id}/rule/{title}")).expect("Category url should be valid"),
+        name: title.to_string(),
+        display_name: display_name.map(|n| n.to_string()),
+        content: Some(description.to_string()),
     }
 }

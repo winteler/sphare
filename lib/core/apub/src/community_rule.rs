@@ -5,7 +5,6 @@ use sphare_core_common::activity_pub::ApubHelper;
 use sphare_core_common::common::Rule;
 use sphare_core_common::errors::AppError;
 use sphare_core_user::user::FunctionUserType;
-use crate::tag::ApubCommunityTag;
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 pub enum CommunityRuleType {
@@ -45,7 +44,7 @@ pub async fn load_community_rules(
     context: &Data<ApubHelper>,
 ) -> Result<(), AppError> {
     let apub_id_vec: Vec<String> = community_rule_vec.iter().map(|r| r.id.to_string()).collect();
-    let rule_name_vec: Vec<String> = community_rule_vec.iter().map(|r| r.display_name.clone().unwrap_or(r.name.clone())).collect();
+    let rule_title_vec: Vec<String> = community_rule_vec.iter().map(|r| r.display_name.clone().unwrap_or(r.name.clone())).collect();
     let description_vec: Vec<String> = community_rule_vec.iter().map(|r| r.content.clone().unwrap_or_default()).collect();
 
     let function_user_type: &'static str = FunctionUserType::AdminBot.into();
@@ -63,7 +62,7 @@ pub async fn load_community_rules(
             FROM UNNEST($1::text[], $2::text[], $3::text[]) WITH ORDINALITY AS ir(rule_apub_id, title, description, ord)
         ), deleted_rules AS (
             UPDATE rules r
-            SET delete_timestamp = now()
+            SET delete_timestamp = NOW()
             WHERE r.sphere_id = (SELECT sphere_id FROM remote_sphere)
               AND r.delete_timestamp IS NULL
               AND NOT EXISTS (
@@ -86,7 +85,7 @@ pub async fn load_community_rules(
                 r.title = ir.title AND
                 r.priority = ir.ord AND
                 r.instance_id = (SELECT instance_id FROM remote_sphere) AND
-                r.sphere_id IS NULL AND
+                r.sphere_id = (SELECT sphere_id FROM remote_sphere) AND
                 r.delete_timestamp IS NULL
             LEFT JOIN deleted_rules old ON old.rule_apub_id = ir.rule_apub_id
             WHERE r.rule_id IS NULL
@@ -108,7 +107,7 @@ pub async fn load_community_rules(
         FROM rules_to_insert rti
         "#,
         &apub_id_vec,
-        &rule_name_vec,
+        &rule_title_vec,
         &description_vec,
         sphere_apub_id.to_string(),
         function_user_type,
@@ -117,4 +116,38 @@ pub async fn load_community_rules(
         .await?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::community_rule::{ApubCommunityRule, CommunityRuleType};
+    use sphare_core_common::common::Rule;
+    use sphare_core_sphere::rule::ssr::get_rule_apub_id;
+
+    #[test]
+    fn test_apub_community_rule_try_from_rule() {
+
+        let rule_title = "test rule";
+        let rule = Rule {
+            rule_id: 1,
+            rule_key: 1,
+            rule_apub_id: get_rule_apub_id(Some("test_sphere"), rule_title).expect("Should get apub id").to_string(),
+            sphere_id: Some(12),
+            instance_id: 1,
+            priority: 4,
+            title: rule_title.to_string(),
+            description: "test description".to_string(),
+            markdown_description: None,
+            person_id: 0,
+            create_timestamp: Default::default(),
+            delete_timestamp: None,
+        };
+
+        let apub_community_rule = ApubCommunityRule::try_from(rule.clone()).expect("Should convert SphereCategory to ApubCommunityTag");
+        assert_eq!(apub_community_rule.id.to_string(), rule.rule_apub_id);
+        assert_eq!(apub_community_rule.name, rule.title);
+        assert_eq!(apub_community_rule.display_name, None);
+        assert_eq!(apub_community_rule.content, Some(rule.description));
+        assert_eq!(apub_community_rule.kind, CommunityRuleType::default());
+    }
 }
