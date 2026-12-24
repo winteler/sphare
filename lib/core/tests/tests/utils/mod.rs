@@ -9,6 +9,7 @@ use bytes::Bytes;
 use chrono::Utc;
 use float_cmp::approx_eq;
 use futures_util::stream::once;
+use leptos::serde_json::json;
 use leptos::server_fn::codec::MultipartData;
 use multer::Multipart;
 use rand::prelude::StdRng;
@@ -361,10 +362,38 @@ pub fn get_apub_post(sphere_apub_id: &Url, creator_apub_id: &ObjectId<ApubPerson
     }
 }
 
-pub fn get_apub_post_with_apub_tags(sphere_apub_id: &Url, creator_apub_id: &ObjectId<ApubPerson>) -> ApubPost {
+pub fn get_apub_post_with_options(
+    post_id: i64,
+    sphere_apub_id: &Url,
+    creator_apub_id: &ObjectId<ApubPerson>,
+    with_community_rules: bool,
+    with_apub_tags: bool,
+) -> ApubPost {
     let mut post_apub_id = sphere_apub_id.clone();
-    post_apub_id = append_path_segment_to_url(post_apub_id, "p/11");
+    post_apub_id = append_path_segment_to_url(post_apub_id, &format!("p/{post_id}"));
     // TODO add community tags
+    let apub_community_rules = match with_community_rules {
+        true => json!([
+            {
+                "type": "CommunityRule",
+                "id": format!("{mock_server_url}c/tenforward/rule/whitelisted-sources-only"),
+                "name": "whitelisted sources only",
+                "content": "Only the sources listed in the pinned post are accepted."
+            }
+        ]),
+        false => json!([]),
+    };
+    let apub_tags = match with_apub_tags {
+        true => json!([
+            {
+                "type": "CommunityPostTag",
+                "id": format!("{mock_server_url}c/tenforward/tag/news"),
+                "name": "news",
+            }
+        ]),
+        false => json!([]),
+    };
+
     ApubPost {
         apub_id: post_apub_id.into(),
         sphere_apub_id: sphere_apub_id.clone().into(),

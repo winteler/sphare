@@ -24,7 +24,7 @@ use sphare_core_common::to_app_error;
 use sphare_core_content::embed::{Link, LinkType};
 use sphare_core_content::post::Post;
 use sphare_core_sphere::sphere_category::SphereCategory;
-
+use crate::community_rule::ApubCommunityRule;
 use crate::group::{ApubSphere};
 use crate::person::ApubPerson;
 use crate::tag::{identify_missing_apub_community_tags, ApubCommunityTag, ApubTag};
@@ -113,6 +113,8 @@ pub struct Page {
     /// https://www.w3.org/TR/activitystreams-vocabulary/#dfn-tag
     #[serde(deserialize_with = "deserialize_skip_error", default)]
     pub tag: Vec<ApubTag>,
+    #[serde(deserialize_with = "deserialize_skip_error", default)]
+    pub infringed_rule: Option<ApubCommunityRule>,
     pub context: Option<String>,
 }
 

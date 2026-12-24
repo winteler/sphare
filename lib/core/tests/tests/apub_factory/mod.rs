@@ -17,9 +17,21 @@ pub fn get_mock_server_url(mock_server: &MockServer) -> Url {
     Url::parse(&format!("http://localhost:{}", mock_server.address().port())).expect("Mock server uri should be valid")
 }
 
-pub async fn mock_apub_group(mock_server: &MockServer, with_apub_tags: bool) -> Group {
+pub async fn mock_apub_group(mock_server: &MockServer, with_rules: bool, with_apub_tags: bool) -> Group {
     let mock_server_url = get_mock_server_url(mock_server);
     let group_apub_id = format!("{mock_server_url}c/tenforward");
+
+    let apub_community_rules = match with_rules {
+        true => json!([
+            {
+                "type": "CommunityRule",
+                "id": format!("{mock_server_url}c/tenforward/rule/whitelisted-sources-only"),
+                "name": "whitelisted sources only",
+                "content": "Only the sources listed in the pinned post are accepted."
+            }
+        ]),
+        false => json!([]),
+    };
     let apub_tags = match with_apub_tags {
         true => json!([
             {
@@ -75,6 +87,7 @@ pub async fn mock_apub_group(mock_server: &MockServer, with_apub_tags: bool) -> 
                 "name": "Deutsch"
             }
         ],
+        "rules": apub_community_rules,
         "tags": apub_tags,
         "published": "2019-06-02T16:43:50.799554Z",
         "updated": "2021-03-10T17:18:10.498868Z"

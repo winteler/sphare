@@ -8,7 +8,7 @@ use sphare_core_apub::person::ApubPerson;
 use sphare_core_sphere::sphere::ssr::create_sphere;
 use sphare_core_user::user::ssr::get_admin_function_user;
 use crate::apub_factory::{get_apub_community_tag, get_mock_server_url, mock_apub_group, mock_apub_group_moderators, mock_apub_persons};
-use crate::apub_utils::{test_sphere_category_vec, test_sphere_role_vec};
+use crate::apub_utils::{test_sphere_category_vec, test_sphere_role_vec, test_sphere_rule_vec};
 use crate::common::{create_test_user, get_db_pool};
 use crate::utils::{get_apub_sphere, init_local_instance_and_get_apub_config};
 
@@ -162,7 +162,7 @@ async fn test_apub_sphere_object_from_json() {
 
     let mock_server = wiremock::MockServer::start().await; // binds 127.0.0.1:<ephemeral port>
 
-    let mut group = mock_apub_group(&mock_server, true).await;
+    let mut group = mock_apub_group(&mock_server, true, true).await;
 
     let mod_name_vec = ["alice", "bob", "charles"];
     let mod_apub_id_vec: Vec<ObjectId<ApubPerson>> = mock_apub_persons(&mod_name_vec, &mock_server).await;
@@ -174,6 +174,7 @@ async fn test_apub_sphere_object_from_json() {
     let apub_sphere = ApubSphere::from_json(group.clone(), &apub_data).await.expect("Should get ApubSphere");
     let sphere = get_sphere_by_apub_id(group.id.inner(), &db_pool).await.expect("Should get option").expect("Sphere should be some");
     assert_eq!(apub_sphere, sphere.clone().try_into().expect("Should convert to ApubSphere"));
+    test_sphere_rule_vec(&sphere, &group.rules, &db_pool).await;
     test_sphere_role_vec(&sphere, &mod_name_vec[0..2], &mod_apub_id_vec[0..2], &db_pool).await;
     test_sphere_category_vec(&sphere, &group.tags, &db_pool).await;
 
@@ -188,6 +189,7 @@ async fn test_apub_sphere_object_from_json() {
     let updated_apub_sphere = ApubSphere::from_json(group.clone(), &apub_data).await.expect("Should get sphere");
     let sphere = get_sphere_by_apub_id(group.id.inner(), &db_pool).await.expect("Should get option").expect("Sphere should be some");
     assert_eq!(updated_apub_sphere, sphere.clone().try_into().expect("Should convert to ApubSphere"));
+    test_sphere_rule_vec(&sphere, &group.rules, &db_pool).await;
     test_sphere_role_vec(&sphere, &mod_name_vec[1..3], &mod_apub_id_vec[1..3], &db_pool).await;
     test_sphere_category_vec(&sphere, &group.tags, &db_pool).await;
 }

@@ -63,7 +63,6 @@ pub async fn load_group_categories(
     community_tag_vec: &[ApubCommunityTag],
     context: &Data<ApubHelper>,
 ) -> Result<(), AppError> {
-
     let apub_id_vec: Vec<String> = community_tag_vec.iter().map(|t| t.id.to_string()).collect();
     let category_name_vec: Vec<String> = community_tag_vec.iter().map(|t| t.display_name.clone().unwrap_or(t.name.clone())).collect();
     let color_vec: Vec<i16> = community_tag_vec.iter().map(|t| t.color.unwrap_or_default() as i16).collect();

@@ -33,7 +33,7 @@ use sphare_core_user::user::ssr::get_admin_function_user;
 use sphare_core_user::user::User;
 use crate::community_moderator::{handle_community_moderators, ApubCommunityModerators};
 use crate::person::ApubPerson;
-use crate::community_rule::ApubCommunityRule;
+use crate::community_rule::{load_community_rules, ApubCommunityRule};
 use crate::tag::{load_group_categories, ApubCommunityTag};
 use crate::utils::{generate_outbox_url, Endpoints, ImageObject, LanguageTag, Source};
 
@@ -135,16 +135,17 @@ impl ApubSphere {
         }
     }
 
-    async fn load_collections(&self, group: &Group, context: &Data<ApubHelper>) {
+    async fn load_collections(&self, group: &Group, context: &Data<ApubHelper>) -> Result<(), AppError> {
+        load_community_rules(group.id.inner(), &group.rules, context).await?;
         if let Err(e) = self.load_moderators(group, context).await {
             log::warn!("Failed to load moderators for ApubSphere {}, error: {e}", group.id);
         }
         if let Err(e) = load_group_categories(group.id.inner(), &group.tags, context).await {
             log::warn!("Failed to load group categories for ApubSphere {}, error: {e}", group.id);
         }
-        // TODO load rules
         // TODO pinned posts
         // TODO initial content
+        Ok(())
     }
 
     async fn load_moderators(&self, group: &Group, context: &Data<ApubHelper>) -> Result<(), AppError> {
@@ -282,7 +283,7 @@ impl Object for ApubSphere {
         let function_user = get_admin_function_user(data.app_data().get_db_pool()).await?;
         let sphere = insert_or_update_sphere(&json, &function_user, data.app_data().get_db_pool()).await?;
         let apub_sphere: ApubSphere = sphere.try_into()?;
-        apub_sphere.load_collections(&json, data).await;
+        apub_sphere.load_collections(&json, data).await?;
         Ok(apub_sphere)
     }
 }

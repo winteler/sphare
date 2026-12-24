@@ -19,7 +19,7 @@ use crate::apub_factory::{mock_apub_group, mock_apub_group_moderators, mock_apub
 use crate::apub_utils::{test_sphere_category_vec};
 use crate::common::{create_test_user, get_db_pool};
 use crate::data_factory::{create_sphere_with_post};
-use crate::utils::{get_apub_post, get_apub_post_with_apub_tags, get_updated_apub_post, init_local_instance_and_get_apub_config, set_apub_sphere_stale};
+use crate::utils::{get_apub_post, get_apub_post_with_options, get_updated_apub_post, init_local_instance_and_get_apub_config, set_apub_sphere_stale};
 
 mod apub_factory;
 mod apub_utils;
@@ -139,7 +139,7 @@ async fn test_apub_post_from_json() {
 
     let mock_server = wiremock::MockServer::start().await; // binds 127.0.0.1:<ephemeral port>
 
-    let group = mock_apub_group(&mock_server, true).await;
+    let group = mock_apub_group(&mock_server, true, true).await;
 
     let mod_name_vec = ["alice", "bob", "charles"];
     let mod_apub_id_vec: Vec<ObjectId<ApubPerson>> = mock_apub_persons(&mod_name_vec, &mock_server).await;
@@ -220,7 +220,7 @@ async fn test_insert_or_update_post_with_missing_apub_community_tag() {
     let apub_person = person.try_into().expect("Should convert person to apub person");
 
     let mock_server = wiremock::MockServer::start().await; // binds 127.0.0.1:<ephemeral port>
-    let group = mock_apub_group(&mock_server, false).await;
+    let group = mock_apub_group(&mock_server, false, false).await;
 
     let mod_name_vec = ["alice", "bob", "charles"];
     let mod_apub_id_vec: Vec<ObjectId<ApubPerson>> = mock_apub_persons(&mod_name_vec, &mock_server).await;
@@ -232,10 +232,10 @@ async fn test_insert_or_update_post_with_missing_apub_community_tag() {
     mock_server.reset().await;
     set_apub_sphere_stale(&apub_sphere.apub_id, &db_pool).await;
 
-    let group = mock_apub_group(&mock_server, true).await;
+    let group = mock_apub_group(&mock_server, true, true).await;
     mock_apub_group_moderators(&group.id, &mod_apub_id_vec[0..2], &mock_server).await;
 
-    let mut apub_post = get_apub_post_with_apub_tags(apub_sphere.apub_id.inner(), &person_apub_id);
+    let mut apub_post = get_apub_post_with_options(apub_sphere.apub_id.inner(), &person_apub_id, true, true);
     apub_post.apub_tag_vec = group.tags.iter().map(|t| ApubTag::CommunityTag(t.clone())).collect();
     let page = apub_post.clone().into_json(&apub_data).await.expect("Should get page");
 
